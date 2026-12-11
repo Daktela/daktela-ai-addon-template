@@ -30,8 +30,16 @@ describe.skipIf(!hasBuild)('the built federation bundle', () => {
     expect(existsSync(ENTRY)).toBe(true)
   })
 
-  it('exposes the mount function the platform calls', () => {
+  it('exposes the mount functions the platform calls', () => {
     expect(entry()).toContain('./mountConfiguration')
+    expect(entry()).toContain('./mountWidget')
+  })
+
+  it('places the widget entry where the chat window looks for it', () => {
+    // The chat window loads dist/addonBundle.js, not dist/assets/addonBundle.js.
+    expect(readFileSync(join(DIST_ASSETS, '../addonBundle.js'), 'utf8')).toBe(
+      "export * from './assets/addonBundle.js'\n",
+    )
   })
 
   it('imports its chunks from its own directory', () => {

@@ -21,6 +21,7 @@
     "orval": "orval --config orval.config.ts && prettier --write src/gen"
   },
   "dependencies": {
+    "@coworkers/cw-addons-widget-sdk": "0.1.0-alpha.3",
     "@coworkers/cw-utils": "0.0.13",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",

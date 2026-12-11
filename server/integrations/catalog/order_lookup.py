@@ -15,6 +15,8 @@ from cw_addons.integrations.integration import Integration, IntegrationResponse
 from cw_addons.modules.models import LangString, ToolArguments, ToolAttributeTypeEnum
 from pydantic import BaseModel
 
+from server.orders.service import find_order
+
 
 class OrderLookupAttributes(BaseModel):
     order_id: str
@@ -46,10 +48,14 @@ class OrderLookupIntegration(Integration[OrderLookupAttributes]):
     async def execute(self) -> IntegrationResponse:
         """Whatever you put in `response` is handed back to the agent as the
         tool result, so keep it small and unambiguous."""
+        order = find_order(self.tenant, self.attributes.order_id)
+        if order is None:
+            return IntegrationResponse(response={"error": f"No order {self.attributes.order_id} was found."})
+
         return IntegrationResponse(
             response={
-                "order_id": self.attributes.order_id,
-                "status": "in_transit",
-                "estimated_delivery": "2026-09-19",
+                "order_id": order.order_id,
+                "status": order.status.value,
+                "estimated_delivery": f"{order.delivery.day.isoformat()} {order.delivery.window}",
             }
         )

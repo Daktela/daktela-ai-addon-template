@@ -20,7 +20,8 @@ Read this file first. It is the whole wiring of the addon in one screen:
    `GET /instance-configured` only in `full`, for the reason spelled out at
    the call site.
 5. The health probes, in both profiles.
-6. Last, in one block: everything that exists only in the `full` profile.
+6. Last, in one block: everything that exists only in the `full` profile -
+   the configuration page and the chat widgets.
 """
 
 import os
@@ -45,6 +46,7 @@ from starlette.responses import JSONResponse
 from starlette.staticfiles import StaticFiles
 
 from server.api.example_credentials import api_router
+from server.api.widget import widget_router
 from server.di import Container, SettingsStoreDep, SettingsStoreProvider
 from server.health import HealthResponse
 from server.identity import addon_identity
@@ -108,9 +110,12 @@ def create_app(container: Container) -> FastAPI:
         module_catalog_path="modules/catalog",
         integration_catalog_path="integrations/catalog",
         dynamic_list_catalog_path="dynamic_lists/catalog",
-        # Only the full profile ships a configuration page. `has_setting`
-        # is what puts the "Configure" button on the addon's card.
+        # Only the full profile ships a configuration page and chat widgets,
+        # because both live in the frontend bundle. `has_setting` is what puts
+        # the "Configure" button on the addon's card; `has_widgets` tells the
+        # chat window that this addon serves a widget bundle.
         has_setting=is_full,
+        has_widgets=is_full,
     )
 
     ConfigurationService.configure_app(app=app, settings=settings, skills_provider=get_skills)
@@ -149,10 +154,19 @@ def create_app(container: Container) -> FastAPI:
         # The API the configuration page calls.
         app.include_router(api_router)
 
+        # The API the chat widgets call, through the platform's widget proxy.
+        app.include_router(widget_router)
+
         # The schema Orval generates the frontend client from.
         app.add_api_route(
             "/openapi-frontend.json",
             lambda: _openapi_frontend(app),
+            methods=["GET"],
+            include_in_schema=False,
+        )
+        app.add_api_route(
+            "/openapi-widget.json",
+            lambda: _openapi_widget(app),
             methods=["GET"],
             include_in_schema=False,
         )
@@ -265,3 +279,8 @@ def _readiness_route(profile: AddonProfile) -> Callable[..., Awaitable[JSONRespo
 def _openapi_frontend(app: FastAPI) -> dict[str, Any]:
     """The schema Orval generates the frontend client from - `frontend`-tagged routes only."""
     return build_openapi_for_tag("frontend", app)
+
+
+def _openapi_widget(app: FastAPI) -> dict[str, Any]:
+    """The schema of the routes the chat widgets call - `widget`-tagged routes only."""
+    return build_openapi_for_tag("widget", app)

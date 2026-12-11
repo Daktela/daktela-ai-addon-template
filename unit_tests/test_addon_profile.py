@@ -112,6 +112,7 @@ def test_basic_serves_every_module(basic_app: FastAPI) -> None:
         "skill_catalog",
     }
     assert manifest["has_setting"] is False
+    assert manifest["has_widgets"] is False
 
 
 def test_basic_still_answers_register_addon(basic_app: FastAPI) -> None:

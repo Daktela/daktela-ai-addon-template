@@ -10,14 +10,7 @@ Worked example: `server/integrations/catalog/order_lookup.py`.
 | `type` | Has `execute()` | What it is |
 |---|---|---|
 | `function` | yes | A tool the agent can call. Gets a `/integration/v1/execute/{name}` endpoint. |
-| `widget` | no | A UI rendered in the chat window. **Do not use one yet** — see below. |
-
-> **Widget integrations are not usable today.** The SDK lets you declare a `WidgetIntegration`, but
-> the host half — the code that would render it in the chat window — is not built yet, and nothing in
-> bot-platform reads the manifest's `has_widgets` flag. Worse, a `widget`-type integration still shows
-> up in the builder's integration picker exactly like a function one, and wiring it would send
-> the bot to `/integration/v1/execute/{name}`, which a `WidgetIntegration` does not implement. Declare
-> one only when the platform supports it.
+| `widget` | no | A React UI that the chat window opens. See [chapter 15](15-widgets.md). |
 
 ## A function integration
 
@@ -119,16 +112,17 @@ curl -X POST localhost:8000/integration/v1/execute/order_lookup \
 ```
 
 ```json
-{ "response": { "order_id": "order-12345", "status": "in_transit", "estimated_delivery": "2026-09-19" }, "billing_info": [] }
+{ "response": { "order_id": "order-12345", "status": "in_transit", "estimated_delivery": "2026-12-13 08:00-12:00" }, "billing_info": [] }
 ```
 
 ## Publish an integration as a skill
 
 A skill combines short selection instructions, a full workflow prompt and the
 integrations that workflow may call. This template publishes **Order status** from
-`server/skills.py`, backed by the existing `order_lookup` example integration.
-That integration returns demonstration data; replace it with your service before
-using the example for real customer orders.
+`server/skills.py`, backed by the `order_lookup` example integration and, in the
+`full` profile, the `show_order` widget ([chapter 15](15-widgets.md)). Both use the
+demonstration data in `server/orders/`; replace it with your service before using
+the example for real customer orders.
 
 `create_app` passes `get_skills` to `ConfigurationService.configure_app`. The SDK
 advertises `has_skills` in the manifest and exposes authenticated `GET /skills`.

@@ -40,6 +40,7 @@ All of them require `X-Api-Key`.
 | `GET` | `/` | Swagger UI. |
 | `GET` | `/openapi.json` | Full schema. |
 | `GET` | `/openapi-frontend.json` | Only `frontend`-tagged routes. What Orval reads. `full` profile only. |
+| `GET` | `/openapi-widget.json` | Only `widget`-tagged routes, the API of the chat widgets. `full` profile only. |
 | `GET` | `/_codegen/v1/...` | A shadow OpenAPI app the SDK mounts so the platform can generate one shared client. Not yours to call. |
 
 ## Request shapes
@@ -53,8 +54,8 @@ GET /skills
     "key": "order_status",
     "name": "Order status",
     "load_when": "The customer asks about an order or its delivery.",
-    "instructions": "Ask for the order number if it is missing. Use order_lookup and explain its returned status without inventing delivery dates.",
-    "tools": ["order_lookup"]
+    "instructions": "Ask for the order number if it is missing. Use order_lookup ... Then call show_order ...",
+    "tools": ["order_lookup", "show_order"]
   }]
 }
 ```
