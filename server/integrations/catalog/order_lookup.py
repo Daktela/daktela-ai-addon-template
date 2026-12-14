@@ -38,7 +38,7 @@ class OrderLookupIntegration(Integration[OrderLookupAttributes]):
     arguments = [
         ToolArguments(
             name="order_id",
-            description="The order identifier, in the format `order-12345`.",
+            description="The order identifier, `order-` followed by digits, for example `order-12345` or `order-777`.",
             type=ToolAttributeTypeEnum.string,
             required=True,
         ),

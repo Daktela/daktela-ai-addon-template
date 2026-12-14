@@ -32,7 +32,7 @@ if addon_profile() is AddonProfile.FULL:
         description = (
             "Show the customer an interactive card of one order: its items, delivery progress and delivery time. "
             "In the card the customer can move the delivery to another time or ask about the order. "
-            "Use it after order_lookup found the order. Requires the order ID in the format `order-12345`."
+            "Use it after order_lookup found the order. Requires the order ID `order-` followed by digits, for example `order-12345` or `order-777`."
         )
 
         # Only a chat window can render a widget. A voice bot never gets the tool.
@@ -41,7 +41,7 @@ if addon_profile() is AddonProfile.FULL:
         arguments = [
             ToolArguments(
                 name="order_id",
-                description="The order identifier, in the format `order-12345`.",
+                description="The order identifier, `order-` followed by digits, for example `order-12345` or `order-777`.",
                 type=ToolAttributeTypeEnum.string,
                 required=True,
             ),
