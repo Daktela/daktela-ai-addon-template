@@ -148,6 +148,40 @@ describe('the show_order widget', () => {
     expect(close).not.toHaveBeenCalled()
   })
 
+  it('offers to send the result again when the chat does not take it', async () => {
+    const element = document.createElement('div')
+    document.body.append(element)
+    const close = vi
+      .fn()
+      .mockRejectedValueOnce(new WidgetRequestError('Gone', 'transport_error'))
+      .mockResolvedValue(createWidgetCloseResult({ closed: true, delivered: true }))
+    act(() => {
+      const handle = mountWidget(
+        element,
+        createWidgetMountProps({
+          integrationName: 'show_order',
+          attributes: { order_id: 'order-12345' },
+          locale: 'en',
+          request: respondWith(ORDER),
+          close,
+        }),
+      )
+      unmount = () => handle.unmount()
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask about this order' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(2))
+    expect(close).toHaveBeenLastCalledWith({ action: 'ask_about_order', order_id: 'order-12345' })
+  })
+
+  it('treats a response that is not an order as an error', async () => {
+    mount(vi.fn().mockResolvedValue({ status: 200, data: { unexpected: true } }))
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
   it('offers a retry when the order fails to load', async () => {
     mount(vi.fn().mockRejectedValue(new WidgetRequestError('Timeout', 'timeout')))
 

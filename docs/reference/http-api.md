@@ -30,6 +30,18 @@ All of them require `X-Api-Key`.
 | `POST` | `/api/example_credentials` | Create or replace them. |
 | `DELETE` | `/api/example_credentials` | Remove them. Idempotent. |
 | `GET` | `/dist/assets/addonBundle.js` | The federated bundle (served when `frontend/dist` exists). |
+| `GET` | `/dist/addonBundle.js` | The same bundle at the path the chat window loads widgets from. |
+| `GET` | `/dist/module-config/index.html` | The page of the module configuration windows. |
+
+## Called by your chat widgets and module windows
+
+Also `full` profile only. Bot-platform proxies them: the browser never calls the addon directly.
+
+| Method | Path | Called by | Purpose |
+|---|---|---|---|
+| `GET` | `/api/widget/orders/{order_id}` | the `show_order` widget | Read one order. 404 if unknown. |
+| `POST` | `/api/widget/orders/{order_id}/delivery` | the `show_order` widget | Move the delivery to an offered slot. 409 if the slot is not offered. |
+| `GET` | `/api/module-config/greeting_picker/suggestions/{locale}` | the `greeting_picker` window | Greeting suggestions for the window. |
 
 ## Operational
 

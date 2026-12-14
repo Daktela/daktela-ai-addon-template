@@ -68,7 +68,8 @@ Put parameters into the path, as `/suggestions/{locale}` does, or into a `POST` 
 - Show an error when `save` returns `ok: false` or when the addon fails. The designer cannot see the
   console of the iframe.
 - Use the shared theme (`@coworkers/cw-utils`), so the window looks like the rest of the inspector.
-- Fonts and images must come from the bundle: the CSP allows only `'self'` and `data:`.
+- Fonts, scripts and styles must come from the bundle: the CSP allows `'self'` only. Images can also
+  be `data:` URLs.
 - After you change the window, increase `ADDON_VERSION`. The builder loads the page by version.
 
 ## Run it locally

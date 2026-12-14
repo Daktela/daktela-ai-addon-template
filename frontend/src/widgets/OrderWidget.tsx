@@ -9,6 +9,7 @@ import {
   slotForAgent,
   type Order,
   orderPath,
+  orderSchema,
   orderWidgetText,
   requestData,
   type OrderWidgetAttributes,
@@ -28,7 +29,8 @@ export function OrderWidget({ attributes, locale, readOnly }: WidgetComponentPro
   // bot-platform, which proxies it to this addon's /api/widget/* routes.
   const order = useQuery({
     queryKey: [orderPath(attributes.order_id)],
-    queryFn: () => requestData<Order>(host.request, { method: 'GET', path: orderPath(attributes.order_id) }),
+    queryFn: () =>
+      requestData(host.request, { method: 'GET', path: orderPath(attributes.order_id) }, orderSchema),
     retry: false,
   })
 
@@ -68,22 +70,24 @@ function OrderCard({ order, locale, readOnly }: { order: Order; locale: string; 
 
   const total = order.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
   const money = (amount: number) => formatMoney(amount, order.currency, locale)
-  const finish = (result: OrderWidgetResult) => host.close(result)
+  // Closing hands the conversation back to the agent. When it fails, the
+  // agent never learns what the customer did, so offer to send it again.
+  const finish = useMutation({ mutationFn: (result: OrderWidgetResult) => host.close(result) })
 
   // Change data through the addon's API first, then close the widget with a
   // short event that tells the agent what happened.
   const move = useMutation({
     mutationFn: () =>
-      requestData<Order>(host.request, {
-        method: 'POST',
-        path: `${orderPath(order.order_id)}/delivery`,
-        body: { slot_id: slotId },
-      }),
+      requestData(
+        host.request,
+        { method: 'POST', path: `${orderPath(order.order_id)}/delivery`, body: { slot_id: slotId } },
+        orderSchema,
+      ),
     onSuccess: (moved) => {
       // The card stays in the chat history: show the new delivery time there.
       queryClient.setQueryData([orderPath(order.order_id)], moved)
       setPicking(false)
-      return finish({
+      finish.mutate({
         action: 'delivery_moved',
         order_id: order.order_id,
         from: slotForAgent(order.delivery),
@@ -140,7 +144,7 @@ function OrderCard({ order, locale, readOnly }: { order: Order; locale: string; 
           <div className="order-widget__label">{text.delivery}</div>
           <div className="order-widget__value">{formatSlot(order.delivery, locale)}</div>
         </div>
-        {!readOnly && !picking && order.delivery_options.length > 0 && (
+        {!readOnly && !picking && !move.isSuccess && order.delivery_options.length > 0 && (
           <button type="button" className="order-widget__link" onClick={() => setPicking(true)}>
             {text.change}
           </button>
@@ -186,11 +190,25 @@ function OrderCard({ order, locale, readOnly }: { order: Order; locale: string; 
         </form>
       )}
 
-      {!readOnly && !picking && (
+      {!readOnly && finish.isError && (
+        <p className="order-widget__error" role="alert">
+          {text.closeError}{' '}
+          <button
+            type="button"
+            className="order-widget__link"
+            onClick={() => finish.variables && finish.mutate(finish.variables)}
+          >
+            {text.retry}
+          </button>
+        </p>
+      )}
+
+      {!readOnly && !picking && !move.isSuccess && (
         <button
           type="button"
           className="order-widget__secondary"
-          onClick={() => void finish({ action: 'ask_about_order', order_id: order.order_id })}
+          disabled={finish.isPending}
+          onClick={() => finish.mutate({ action: 'ask_about_order', order_id: order.order_id })}
         >
           {text.ask}
         </button>

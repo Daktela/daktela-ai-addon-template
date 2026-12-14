@@ -7,8 +7,9 @@ uses `find_order()` and `reschedule_delivery()`.
 Every order ID in the format `order-<digits>` exists, and the dates move with
 today, so the demo never shows a delivery in the past. A moved delivery is kept
 in the memory of this process, per tenant, so that the agent, the widget and
-the chat history agree. It is lost on restart and is not shared between
-replicas: a real addon writes the new delivery slot to the shop.
+the chat history agree. It is lost on restart, it is not shared between
+replicas, and only the last `MAX_MOVED_DELIVERIES` moves are kept: a real addon
+writes the new delivery slot to the shop.
 """
 
 import re
@@ -18,7 +19,8 @@ from cw_addons.modules.models import Tenant
 
 from server.orders.models import DeliverySlot, Order, OrderItem, OrderStatus
 
-ORDER_ID_PATTERN = re.compile(r"^order-\d+$")
+ORDER_ID_PATTERN = re.compile(r"order-\d{1,12}")
+MAX_MOVED_DELIVERIES = 1000
 
 type _OrderKey = tuple[str, int, str]
 
@@ -33,11 +35,11 @@ class UnknownDeliverySlotError(ValueError):
     pass
 
 
-def find_order(tenant: Tenant, order_id: str, today: date | None = None) -> Order | None:
-    if not ORDER_ID_PATTERN.match(order_id):
+def find_order(tenant: Tenant, order_id: str) -> Order | None:
+    if not ORDER_ID_PATTERN.fullmatch(order_id):
         return None
 
-    day = today or date.today()
+    day = date.today()
     order = Order(
         order_id=order_id,
         status=OrderStatus.IN_TRANSIT,
@@ -69,7 +71,11 @@ def reschedule_delivery(tenant: Tenant, order_id: str, slot_id: str) -> Order:
         message = f"Slot {slot_id!r} is not offered for {order.order_id}"
         raise UnknownDeliverySlotError(message)
 
-    _moved_deliveries[_key(tenant, order_id)] = slot
+    key = _key(tenant, order_id)
+    _moved_deliveries.pop(key, None)
+    _moved_deliveries[key] = slot
+    while len(_moved_deliveries) > MAX_MOVED_DELIVERIES:
+        del _moved_deliveries[next(iter(_moved_deliveries))]
     return _with_delivery(order, slot)
 
 

@@ -6,39 +6,37 @@ import {
 import type { WidgetAttributes } from '@coworkers/cw-addons-widget-sdk/react'
 import { z } from 'zod'
 
-// Mirrors server/orders/models.py. For a bigger API, generate this from
-// GET /openapi-widget.json with Orval instead - see docs/15-widgets.md.
-export type OrderStatus = 'confirmed' | 'packed' | 'in_transit' | 'delivered'
+// Mirrors server/orders/models.py. For a bigger API, generate the client
+// from GET /openapi-widget.json with Orval instead - see docs/15-widgets.md.
+export const STATUS_STEPS = ['confirmed', 'packed', 'in_transit', 'delivered'] as const
 
-export interface OrderItem {
-  name: string
-  quantity: number
-  unit_price: number
-}
+const deliverySlotSchema = z.object({ id: z.string(), day: z.string(), window: z.string() })
 
-export interface DeliverySlot {
-  id: string
-  day: string
-  window: string
-}
+export const orderSchema = z.object({
+  order_id: z.string(),
+  status: z.enum(STATUS_STEPS),
+  currency: z.string(),
+  items: z.array(z.object({ name: z.string(), quantity: z.number(), unit_price: z.number() })),
+  delivery: deliverySlotSchema,
+  delivery_options: z.array(deliverySlotSchema),
+})
 
-export interface Order {
-  order_id: string
-  status: OrderStatus
-  currency: string
-  items: OrderItem[]
-  delivery: DeliverySlot
-  delivery_options: DeliverySlot[]
-}
+export type Order = z.infer<typeof orderSchema>
+export type DeliverySlot = z.infer<typeof deliverySlotSchema>
 
-// A host can answer an addon error as a response with its status, not as a
-// thrown error. Treat both the same way.
-export const requestData = async <T>(request: WidgetRequestFunction, call: WidgetRequest): Promise<T> => {
-  const response = await request<T>(call)
+// The chat window throws on an addon error, but the SDK's WidgetDevHost
+// (widget.html) returns the error as a response. Treat both the same way, and
+// check the JSON before the widget trusts it.
+export const requestData = async <T>(
+  request: WidgetRequestFunction,
+  call: WidgetRequest,
+  schema: z.ZodType<T>,
+): Promise<T> => {
+  const response = await request(call)
   if (response.status >= 400) {
     throw new WidgetRequestError(`${call.method} ${call.path} failed`, 'http_error', response.status)
   }
-  return response.data
+  return schema.parse(response.data)
 }
 
 export const orderPath = (orderId: string) => `/api/widget/orders/${encodeURIComponent(orderId)}` as const
@@ -58,8 +56,6 @@ export type OrderWidgetResult =
   | { action: 'delivery_moved'; order_id: string; from: string; to: string }
   | { action: 'ask_about_order'; order_id: string }
 
-export const STATUS_STEPS: OrderStatus[] = ['confirmed', 'packed', 'in_transit', 'delivered']
-
 const TEXT = {
   en: {
     order: 'Order',
@@ -76,6 +72,7 @@ const TEXT = {
     loadError: 'The order could not be loaded.',
     moveError: 'The delivery could not be moved. Try another time.',
     retry: 'Try again',
+    closeError: 'The chat did not get your answer.',
   },
   cs: {
     order: 'Objednávka',
@@ -92,6 +89,7 @@ const TEXT = {
     loadError: 'Objednávku se nepodařilo načíst.',
     moveError: 'Doručení se nepodařilo přesunout. Zkuste jiný čas.',
     retry: 'Zkusit znovu',
+    closeError: 'Chat vaši odpověď nedostal.',
   },
 }
 
@@ -112,4 +110,9 @@ export const formatSlot = (slot: DeliverySlot, locale: string): string => {
 export const slotForAgent = (slot: DeliverySlot): string => `${slot.day} ${slot.window}`
 
 export const formatMoney = (amount: number, currency: string, locale: string): string =>
-  new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
+  new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount)

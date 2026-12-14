@@ -1,9 +1,12 @@
 import { Alert, Chip, Stack, TextField } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { z } from 'zod'
 
 import { type ModuleConfigInit, requestAddon, saveAttributes } from './hostBridge'
 
-type Suggestion = { text: string }
+const suggestionsSchema = z.array(z.object({ text: z.string() }))
+
+type Suggestion = z.infer<typeof suggestionsSchema>[number]
 
 const TEXTS = {
   en: {
@@ -23,22 +26,26 @@ export function GreetingPickerConfig({ init }: { init: ModuleConfigInit }) {
   const text = TEXTS[lang]
   const [greeting, setGreeting] = useState(String(init.attributes.greeting ?? ''))
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
-  const [error, setError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  // A blur and a chip click can come one after the other. Send the saves in
+  // order, so the builder stores the last value and not the one that arrived last.
+  const saves = useRef<Promise<void>>(Promise.resolve())
 
   // Data from the addon: the window asks the builder, the builder asks the addon.
   useEffect(() => {
-    requestAddon<Suggestion[]>(`/api/module-config/greeting_picker/suggestions/${lang}`)
-      .then((response) => {
-        if (response.status !== 200) throw new Error(`status ${response.status}`)
-        setSuggestions(response.data)
-      })
-      .catch(() => setError(text.loadFailed))
-  }, [lang, text.loadFailed])
+    requestAddon(`/api/module-config/greeting_picker/suggestions/${lang}`, suggestionsSchema)
+      .then(setSuggestions)
+      .catch(() => setLoadFailed(true))
+  }, [lang])
 
-  const save = async (value: string) => {
+  const save = (value: string) => {
     setGreeting(value)
-    const result = await saveAttributes({ greeting: value }).catch(() => ({ ok: false }))
-    setError(result.ok ? '' : text.saveFailed)
+    saves.current = saves.current.then(async () => {
+      const result = await saveAttributes({ greeting: value }).catch(() => ({ ok: false }))
+      setSaveFailed(!result.ok)
+    })
+    return saves.current
   }
 
   return (
@@ -64,7 +71,8 @@ export function GreetingPickerConfig({ init }: { init: ModuleConfigInit }) {
           />
         ))}
       </Stack>
-      {error && <Alert severity="error">{error}</Alert>}
+      {loadFailed && <Alert severity="error">{text.loadFailed}</Alert>}
+      {saveFailed && <Alert severity="error">{text.saveFailed}</Alert>}
     </Stack>
   )
 }

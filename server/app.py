@@ -147,10 +147,13 @@ def create_app(container: Container) -> FastAPI:
     app.add_api_route("/readiness", _readiness_route(profile), methods=["GET"], tags=["infra"])
 
     # ------------------------------------------------------------------
-    # 6. The `full` profile only: this addon's configuration page.
+    # 6. The `full` profile only: the configuration page, the chat widgets
+    #    and the module configuration windows.
     #
-    # Everything in this block - and nothing outside it - is what the `basic`
-    # image leaves out.
+    # The routes the `basic` image leaves out are all in this block. Three
+    # catalog files also read the profile, because they decide what the
+    # manifest declares: `integrations/catalog/show_order.py`,
+    # `modules/catalog/greeting_picker.py` (`config_ui`) and `skills.py`.
     # ------------------------------------------------------------------
     if is_full:
         # The API the configuration page calls.

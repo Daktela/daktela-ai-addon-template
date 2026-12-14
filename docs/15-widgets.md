@@ -98,6 +98,13 @@ async def get_order(order_id: str, context: WidgetRequestContextDep) -> Order: .
 
 Scope every query by `context.tenant`. The browser cannot set these headers: the platform adds them.
 
+**The widget API faces the customer.** While a widget is open, the customer's browser can send any
+path and body under `/api/widget/`, not only the requests your widget sends. The tenant says which bot
+it is, not who the customer is. So check, before each read or change, that the customer may see this
+data: `server/orders/authorization.py` is the place for it. The example lets everybody see every
+order, because its orders are not real. A real addon compares the order with the signed-in chat user
+(`context.user_token`), or allows only the orders that the agent showed in this discussion.
+
 The routes are tagged `widget`, so `GET /openapi-widget.json` shows them alone. For a bigger API,
 generate a typed client from it with Orval and the SDK mutator `useWidgetOrvalMutator` from
 `@coworkers/cw-addons-widget-sdk/orval`. The example is small, so `order.ts` writes its types by

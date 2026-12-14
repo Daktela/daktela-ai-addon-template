@@ -91,8 +91,9 @@ One source tree, two shapes:
 | `GET /instance-configured` | — | ✔ |
 | `has_setting`, `has_widgets` in the manifest | `false` | `true` |
 
-`ADDON_PROFILE` picks one; `server/app.py` has a single `if is_full:` block, so everything the basic
-image leaves out is visible in one place. `/liveness` reports which profile is running.
+`ADDON_PROFILE` picks one. `server/app.py` has a single `if is_full:` block with every route the basic
+image leaves out. Three files also read the profile because they shape the manifest:
+`integrations/catalog/show_order.py`, `modules/catalog/greeting_picker.py` and `skills.py`. `/liveness` reports which profile is running.
 
 The missing route matters more than it looks: the platform **blocks activation** when
 `/instance-configured` answers 409, and treats a 404 as "nothing to configure". An addon with no

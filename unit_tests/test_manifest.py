@@ -25,7 +25,7 @@ def client(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> T
     """Every manifest test runs in both profiles.
 
     The module surface is what both images exist to serve, so it has to be
-    identical in either one. Only the frontend surface may differ:
+    identical in either one, except `config_ui`. The frontend surface differs:
     `has_setting`, `has_widgets` and the widget integrations - covered by
     `test_addon_profile.py` and `test_widget.py`.
     """

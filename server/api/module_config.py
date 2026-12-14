@@ -7,7 +7,8 @@ a sandboxed iframe whose CSP blocks fetch. The window asks the builder with
 have a query string: put parameters into the path or into a `POST` body.
 
 The platform adds the tenant headers, as for the configuration page, plus
-`X-Module-Name` with the module that opened the window.
+`X-Module-Name` with the module that opened the window (this example does not
+need it).
 """
 
 from cw_addons.tenant_dep import TenantDep
@@ -31,8 +32,8 @@ SUGGESTIONS = {
     "/greeting_picker/suggestions/{locale}",
     operation_id="getGreetingSuggestions",
 )
-async def get_greeting_suggestions(locale: str, tenant: TenantDep) -> list[GreetingSuggestion]:
-    """A real addon loads these options from its own data, scoped by `tenant`."""
-    _ = tenant
+async def get_greeting_suggestions(locale: str, _tenant: TenantDep) -> list[GreetingSuggestion]:
+    """`TenantDep` checks `X-Api-Key`. A real addon loads these options from
+    its own data, scoped by the tenant."""
     texts = SUGGESTIONS["cs"] if locale.lower().startswith("cs") else SUGGESTIONS["en"]
     return [GreetingSuggestion(text=text) for text in texts]

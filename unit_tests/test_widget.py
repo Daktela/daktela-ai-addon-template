@@ -163,3 +163,17 @@ def test_openapi_widget_lists_only_widget_routes(client: TestClient) -> None:
     paths = client.get("/openapi-widget.json").json()["paths"]
 
     assert set(paths) == {"/api/widget/orders/{order_id}", "/api/widget/orders/{order_id}/delivery"}
+
+
+@pytest.mark.parametrize("order_id", ["order-1%0A", "order-", "order-1x", "ORDER-1"])
+def test_only_exact_order_ids_exist(client: TestClient, order_id: str) -> None:
+    assert client.get(f"/api/widget/orders/{order_id}", headers=WIDGET_HEADERS).status_code == 404
+
+
+def test_memory_keeps_only_the_last_moves(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "MAX_MOVED_DELIVERIES", 2)
+    for order_id in ("order-1", "order-2", "order-3"):
+        slot = client.get(f"/api/widget/orders/{order_id}", headers=WIDGET_HEADERS).json()["delivery_options"][0]
+        client.post(f"/api/widget/orders/{order_id}/delivery", headers=WIDGET_HEADERS, json={"slot_id": slot["id"]})
+
+    assert [key[2] for key in service._moved_deliveries] == ["order-2", "order-3"]  # pyright: ignore[reportPrivateUsage]
