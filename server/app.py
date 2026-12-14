@@ -21,7 +21,8 @@ Read this file first. It is the whole wiring of the addon in one screen:
    the call site.
 5. The health probes, in both profiles.
 6. Last, in one block: everything that exists only in the `full` profile -
-   the configuration page and the chat widgets.
+   the configuration page, the chat widgets and the module configuration
+   windows.
 """
 
 import os
@@ -46,6 +47,7 @@ from starlette.responses import JSONResponse
 from starlette.staticfiles import StaticFiles
 
 from server.api.example_credentials import api_router
+from server.api.module_config import module_config_router
 from server.api.widget import widget_router
 from server.di import Container, SettingsStoreDep, SettingsStoreProvider
 from server.health import HealthResponse
@@ -156,6 +158,9 @@ def create_app(container: Container) -> FastAPI:
 
         # The API the chat widgets call, through the platform's widget proxy.
         app.include_router(widget_router)
+
+        # The API the module configuration windows call, through the builder.
+        app.include_router(module_config_router)
 
         # The schema Orval generates the frontend client from.
         app.add_api_route(

@@ -8,6 +8,7 @@ it while a bot is talking to a customer. Addons add:
 - **Modules** — the nodes a flow designer drags onto the canvas in the builder.
 - **Integrations** — tools the AI agent can decide to call on its own.
 - **A configuration page** — your own React UI, mounted inside the platform. Optional; see below.
+- **Module configuration windows** — your own form for a module node in the builder.
 - **Chat widgets** — React UIs the AI agent opens in the chat window, for example an order card the
   customer can click in.
 - **Skills** — workflows an AI agent can opt in to, with the tools they use.
@@ -45,6 +46,7 @@ Most addons are only modules. The configuration page is optional, so the templat
 | Public skill catalog (`GET /skills`) | ✔ | ✔ |
 | A React configuration page | — | ✔ |
 | Chat widgets | — | ✔ |
+| Module configuration windows | — | ✔ |
 | Needs Node to build | no | yes |
 | Image | `docker/Dockerfile.basic` | `docker/Dockerfile` |
 
@@ -68,7 +70,7 @@ Then:
 curl -H "X-Api-Key: default" http://localhost:8000/manifest
 ```
 
-You should see the addon's manifest listing eight modules and two integrations: a tool and a
+You should see the addon's manifest listing nine modules and two integrations: a tool and a
 chat widget. Open
 <http://localhost:8000/> for the interactive API docs.
 
@@ -96,7 +98,7 @@ server/
   skills.py                 public skill catalog for agent opt-in
   di.py                     where settings are stored (this is the database switch)
   settings/                 the one storage abstraction, with two implementations
-  modules/catalog/          eight example flow-builder modules
+  modules/catalog/          nine example flow-builder modules
   integrations/catalog/     a tool the AI agent can call, and a chat widget
   api/                      the API of the configuration page and of the widget
   orders/                   example order data for the tool and the widget
@@ -104,6 +106,7 @@ server/
 frontend/
   src/mountConfiguration.tsx  the settings page the platform mounts (full profile)
   src/mountWidget.ts          the chat widgets the chat window mounts (full profile)
+  src/moduleConfig/           the configuration window of a module node (full profile)
 docs/                       the developer guide
 ```
 
@@ -129,6 +132,7 @@ edit and no import to add.
 | 13 | [Deployment](docs/13-deployment.md) | shipping it |
 | 14 | [Advanced](docs/14-advanced.md) | streaming and local modules |
 | 15 | [Chat widgets](docs/15-widgets.md) | a React UI the agent opens in the chat window |
+| 16 | [Module configuration window](docs/16-module-configuration-window.md) | your own form for a module node in the builder |
 | | [Reference](docs/reference/) | the manifest, attributes, what an addon returns, env vars, HTTP API, glossary |
 | | [Troubleshooting](docs/troubleshooting.md) | symptom → cause → fix |
 

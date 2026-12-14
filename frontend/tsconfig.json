@@ -17,5 +17,5 @@
     "esModuleInterop": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "tests", "vite.config.ts", "orval.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "vite.module-config.config.ts", "orval.config.ts"]
 }

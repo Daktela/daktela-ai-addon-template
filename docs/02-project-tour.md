@@ -57,6 +57,7 @@ You never write those endpoints. The SDK generates them by scanning three direct
 | `src/mountConfiguration.tsx` | The entry point the platform calls: the settings page. |
 | `src/mountWidget.ts` | The entry point the chat window calls: the chat widgets. See [chapter 15](15-widgets.md). |
 | `src/widgets/` | The widget components and `registry.ts`, which maps an integration name to a component. |
+| `src/moduleConfig/`, `module-config/index.html` | The configuration windows of module nodes, a separate page. See [chapter 16](16-module-configuration-window.md). |
 | `src/widgetDev.tsx`, `widget.html` | Standalone dev page for the widgets. Not used by the platform. |
 | `src/main.tsx` | Standalone dev entry point. Not used by the platform. |
 | `src/app/` | Routing and the app shell. `browserHash.ts` nests the addon's routes under the host's own hash route — read it before touching navigation. |
@@ -86,6 +87,7 @@ One source tree, two shapes:
 | Settings store, `/liveness`, `/readiness`, `POST /api/register_addon`, `DELETE /api/instance` | ✔ | ✔ |
 | `/api/example_credentials`, `/openapi-frontend.json`, `/dist` | — | ✔ |
 | `show_order` widget, `/api/widget/*`, `/openapi-widget.json` | — | ✔ |
+| `config_ui` of `greeting_picker`, `/api/module-config/*` | — | ✔ |
 | `GET /instance-configured` | — | ✔ |
 | `has_setting`, `has_widgets` in the manifest | `false` | `true` |
 

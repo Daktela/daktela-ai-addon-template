@@ -9,6 +9,7 @@ from server.di import Container
 EXPECTED_MODULES = {
     "skill_catalog",
     "hello_world",
+    "greeting_picker",
     "exchange_rate",
     "interaction_event",
     "email_draft",
