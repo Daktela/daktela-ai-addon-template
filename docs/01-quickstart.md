@@ -50,7 +50,7 @@ curl -H "X-Api-Key: default" http://localhost:8000/manifest
     { "name": "streaming_echo", "public": true, "supports_streaming": true },
     { "name": "local_tag", "public": true, "execution": "local" }
   ],
-  "integrations": [{ "name": "order_lookup", "type": "function" }]
+  "integrations": [{ "name": "order_lookup", "type": "function" }, { "name": "show_order", "type": "widget" }]
 }
 ```
 

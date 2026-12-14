@@ -38,6 +38,8 @@ Read 1–6 in order the first time. After that, use it as a reference.
 | # | Chapter | You will |
 |---|---|---|
 | 14 | [Streaming and local modules](14-advanced.md) | Stream an answer as it is produced, or have the platform run a node itself |
+| 15 | [Chat widgets](15-widgets.md) | Open a React UI in the chat window from an agent tool call |
+| 16 | [A module configuration window](16-module-configuration-window.md) | Replace the generated form of a module node with your own page |
 
 ## Reference
 

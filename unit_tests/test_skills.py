@@ -7,23 +7,32 @@ from server.di import Container
 from unit_tests.conftest import TENANT_HEADERS
 
 
-@pytest.mark.parametrize("profile", ["basic", "full"])
-def test_example_order_skill_is_available_for_agent_selection(profile: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("profile", "tools"), [("basic", ["order_lookup"]), ("full", ["order_lookup", "show_order"])])
+def test_example_order_skill_is_available_for_agent_selection(
+    profile: str, tools: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("ADDON_PROFILE", profile)
     client = TestClient(create_app(Container()))
 
     response = client.get("/skills", headers=TENANT_HEADERS)
 
     assert response.status_code == 200
-    assert response.json()["skills"] == [
-        {
-            "key": "order_status",
-            "name": "Order status",
-            "load_when": "The customer asks about an order or its delivery.",
-            "instructions": "Ask for the order number if it is missing. Use order_lookup and explain its returned status without inventing delivery dates.",
-            "tools": ["order_lookup"],
-        }
-    ]
+    [skill] = response.json()["skills"]
+    assert skill["key"] == "order_status"
+    assert skill["load_when"] == "The customer asks about an order or its delivery."
+    assert skill["tools"] == tools
+    assert all(tool in skill["instructions"] for tool in tools)
+
+
+@pytest.mark.parametrize("profile", ["basic", "full"])
+def test_skill_tools_are_integrations_of_the_manifest(profile: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ADDON_PROFILE", profile)
+    client = TestClient(create_app(Container()))
+
+    [skill] = client.get("/skills", headers=TENANT_HEADERS).json()["skills"]
+    manifest = client.get("/manifest", headers=TENANT_HEADERS).json()
+
+    assert set(skill["tools"]) == {integration["name"] for integration in manifest["integrations"]}
 
 
 def test_skills_endpoint_requires_authentication() -> None:
@@ -41,7 +50,7 @@ def test_manifest_advertises_skills_and_their_integration() -> None:
     manifest = client.get("/manifest", headers=TENANT_HEADERS).json()
 
     assert manifest["has_skills"] is True
-    assert {integration["name"] for integration in manifest["integrations"]} == {"order_lookup"}
+    assert {integration["name"] for integration in manifest["integrations"]} == {"order_lookup", "show_order"}
     module = next(module for module in manifest["modules"] if module["name"] == "skill_catalog")
     assert [(attribute["name"], attribute["type"]) for attribute in module["attributes"]] == [("skills", "skills")]
 

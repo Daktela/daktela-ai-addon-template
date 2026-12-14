@@ -30,6 +30,18 @@ All of them require `X-Api-Key`.
 | `POST` | `/api/example_credentials` | Create or replace them. |
 | `DELETE` | `/api/example_credentials` | Remove them. Idempotent. |
 | `GET` | `/dist/assets/addonBundle.js` | The federated bundle (served when `frontend/dist` exists). |
+| `GET` | `/dist/addonBundle.js` | The same bundle at the path the chat window loads widgets from. |
+| `GET` | `/dist/module-config/index.html` | The page of the module configuration windows. |
+
+## Called by your chat widgets and module windows
+
+Also `full` profile only. Bot-platform proxies them: the browser never calls the addon directly.
+
+| Method | Path | Called by | Purpose |
+|---|---|---|---|
+| `GET` | `/api/widget/orders/{order_id}` | the `show_order` widget | Read one order. 404 if unknown. |
+| `POST` | `/api/widget/orders/{order_id}/delivery` | the `show_order` widget | Move the delivery to an offered slot. 409 if the slot is not offered. |
+| `GET` | `/api/module-config/greeting_picker/suggestions/{locale}` | the `greeting_picker` window | Greeting suggestions for the window. |
 
 ## Operational
 
@@ -40,6 +52,7 @@ All of them require `X-Api-Key`.
 | `GET` | `/` | Swagger UI. |
 | `GET` | `/openapi.json` | Full schema. |
 | `GET` | `/openapi-frontend.json` | Only `frontend`-tagged routes. What Orval reads. `full` profile only. |
+| `GET` | `/openapi-widget.json` | Only `widget`-tagged routes, the API of the chat widgets. `full` profile only. |
 | `GET` | `/_codegen/v1/...` | A shadow OpenAPI app the SDK mounts so the platform can generate one shared client. Not yours to call. |
 
 ## Request shapes
@@ -53,8 +66,8 @@ GET /skills
     "key": "order_status",
     "name": "Order status",
     "load_when": "The customer asks about an order or its delivery.",
-    "instructions": "Ask for the order number if it is missing. Use order_lookup and explain its returned status without inventing delivery dates.",
-    "tools": ["order_lookup"]
+    "instructions": "Ask for the order number if it is missing. Use order_lookup ... Then call show_order ...",
+    "tools": ["order_lookup", "show_order"]
   }]
 }
 ```

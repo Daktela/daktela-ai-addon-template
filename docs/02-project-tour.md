@@ -42,7 +42,8 @@ You never write those endpoints. The SDK generates them by scanning three direct
 | `identity.py` | Name, code, version, icon — what the platform shows. **Edit this when you fork.** |
 | `di.py` | The dependency-injection container. Also the switch that decides whether settings live in memory or in Postgres. |
 | `health.py` | The health response model, and why liveness and readiness differ. |
-| `api/` | Your own HTTP API — the routes the configuration page calls. Tagged `frontend`. |
+| `api/` | Your own HTTP API — the routes the configuration page calls (tagged `frontend`) and the routes the chat widgets call (`widget.py`, tagged `widget`). |
+| `orders/` | Example order data for the `order_lookup` tool and the `show_order` widget. Replace it with your own service. |
 | `settings/` | The one storage abstraction (`SettingsStore`) and its two implementations. |
 | `modules/catalog/` | **One file per module.** Scanned at startup. |
 | `modules/executors/` | Plain helper classes the modules delegate to. Not scanned. |
@@ -54,6 +55,10 @@ You never write those endpoints. The SDK generates them by scanning three direct
 | Path | What it is |
 |---|---|
 | `src/mountConfiguration.tsx` | The entry point the platform calls: the settings page. |
+| `src/mountWidget.ts` | The entry point the chat window calls: the chat widgets. See [chapter 15](15-widgets.md). |
+| `src/widgets/` | The widget components and `registry.ts`, which maps an integration name to a component. |
+| `src/moduleConfig/`, `module-config/index.html` | The configuration windows of module nodes, a separate page. See [chapter 16](16-module-configuration-window.md). |
+| `src/widgetDev.tsx`, `widget.html` | Standalone dev page for the widgets. Not used by the platform. |
 | `src/main.tsx` | Standalone dev entry point. Not used by the platform. |
 | `src/app/` | Routing and the app shell. `browserHash.ts` nests the addon's routes under the host's own hash route — read it before touching navigation. |
 | `src/pages/` | The pages of the settings UI. |
@@ -81,11 +86,14 @@ One source tree, two shapes:
 | Modules, integrations, dynamic lists | ✔ | ✔ |
 | Settings store, `/liveness`, `/readiness`, `POST /api/register_addon`, `DELETE /api/instance` | ✔ | ✔ |
 | `/api/example_credentials`, `/openapi-frontend.json`, `/dist` | — | ✔ |
+| `show_order` widget, `/api/widget/*`, `/openapi-widget.json` | — | ✔ |
+| `config_ui` of `greeting_picker`, `/api/module-config/*` | — | ✔ |
 | `GET /instance-configured` | — | ✔ |
-| `has_setting` in the manifest | `false` | `true` |
+| `has_setting`, `has_widgets` in the manifest | `false` | `true` |
 
-`ADDON_PROFILE` picks one; `server/app.py` has a single `if is_full:` block, so everything the basic
-image leaves out is visible in one place. `/liveness` reports which profile is running.
+`ADDON_PROFILE` picks one. `server/app.py` has a single `if is_full:` block with every route the basic
+image leaves out. Three files also read the profile because they shape the manifest:
+`integrations/catalog/show_order.py`, `modules/catalog/greeting_picker.py` and `skills.py`. `/liveness` reports which profile is running.
 
 The missing route matters more than it looks: the platform **blocks activation** when
 `/instance-configured` answers 409, and treats a 404 as "nothing to configure". An addon with no

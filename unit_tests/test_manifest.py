@@ -9,6 +9,7 @@ from server.di import Container
 EXPECTED_MODULES = {
     "skill_catalog",
     "hello_world",
+    "greeting_picker",
     "exchange_rate",
     "interaction_event",
     "email_draft",
@@ -24,8 +25,9 @@ def client(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> T
     """Every manifest test runs in both profiles.
 
     The module surface is what both images exist to serve, so it has to be
-    identical in either one. Only `has_setting` may differ - covered by
-    `test_addon_profile.py`.
+    identical in either one, except `config_ui`. The frontend surface differs:
+    `has_setting`, `has_widgets` and the widget integrations - covered by
+    `test_addon_profile.py` and `test_widget.py`.
     """
     monkeypatch.setenv("ADDON_PROFILE", request.param)
     return TestClient(create_app(Container()))
@@ -52,8 +54,7 @@ def test_every_example_module_is_public(client: TestClient) -> None:
 
 
 def test_manifest_advertises_the_function_integration(client: TestClient) -> None:
-    """Only `function` integrations are useful today - see docs/08."""
     manifest = client.get("/manifest", headers={"X-Api-Key": "default"}).json()
     kinds = {integration["name"]: integration["type"] for integration in manifest["integrations"]}
 
-    assert kinds == {"order_lookup": "function"}
+    assert kinds["order_lookup"] == "function"

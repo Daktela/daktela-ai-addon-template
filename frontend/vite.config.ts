@@ -1,5 +1,6 @@
 import federation from '@originjs/vite-plugin-federation'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const backendPort = process.env.BACKEND_PORT ?? '8000'
@@ -10,13 +11,32 @@ const backendPort = process.env.BACKEND_PORT ?? '8000'
 // addon must use the same plugin - the older @originjs plugin emits a remote
 // entry the host's runtime cannot consume.
 //
-// The build produces `dist/assets/addonBundle.js`, which bot-platform fetches
-// through its own proxy at /api/addon/:id/addon-assets/addonBundle.js and then
-// calls:
+// The build produces `dist/assets/addonBundle.js`. bot-platform loads it from
+// two places:
 //
-//   mountConfiguration(element, ...)  -> the addon's settings page
+//   admin UI:    /api/addon/:id/addon-assets/addonBundle.js -> dist/assets/addonBundle.js
+//                mountConfiguration(element, ...)  -> the addon's settings page
+//   chat window: .../addon-assets/:id/:version/addonBundle.js -> dist/addonBundle.js
+//                mountWidget(element, props)       -> a chat widget
+//
+// `emitRootWidgetEntry` writes dist/addonBundle.js, which only re-exports the
+// real entry, so both paths load the same bundle and its chunks still resolve
+// relative to dist/assets/.
 //
 // Adding another entry point means adding it to `exposes` below.
+function emitRootWidgetEntry(): Plugin {
+  return {
+    name: 'emit-root-widget-entry',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'addonBundle.js',
+        source: "export * from './assets/addonBundle.js'\n",
+      })
+    },
+  }
+}
+
 export default defineConfig({
   // Do NOT set `base` here. With base: './' the federation plugin emits chunk
   // imports relative to the build root ('./assets/chunk.js') rather than to
@@ -35,9 +55,11 @@ export default defineConfig({
       filename: 'addonBundle.js',
       exposes: {
         './mountConfiguration': './src/mountConfiguration.tsx',
+        './mountWidget': './src/mountWidget.ts',
       },
       shared: [],
     }),
+    emitRootWidgetEntry(),
   ],
   server: {
     // Running `pnpm dev` standalone: proxy API calls to the local backend and
@@ -55,6 +77,10 @@ export default defineConfig({
           'X-Bot-Url': 'https://your-instance.bot.daktela.com',
           'X-Instance-Id': '1',
           'X-Instance-Name': 'local-dev',
+          // What the platform adds for a widget request (widget.html).
+          'X-Discussion-Id': '1',
+          'X-Message-Id': 'local-dev-widget',
+          'X-Request-Id': 'local-dev-request',
         },
       },
     },

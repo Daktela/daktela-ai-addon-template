@@ -9,7 +9,7 @@ This table is the translation.
 | **Manifest** | `GET /manifest` — everything the platform knows about your addon. Generated from your catalog classes. |
 | **Module** | A node the flow designer drags onto the builder canvas. One `Module` subclass in `server/modules/catalog/`. |
 | **Proxy module** | What bot-platform calls your module internally, once it has copied it into its `proxy_modules` table. Same thing, platform-side name. |
-| **Integration** | A function the AI agent can call on its own (`type: function`). A `widget` type exists in the SDK but the platform cannot render it yet. |
+| **Integration** | A function the AI agent can call on its own (`type: function`), or a React UI the agent opens in the chat window (`type: widget`, [chapter 15](../15-widgets.md)). |
 | **Dynamic list** | A searchable option list the builder queries while the designer types. |
 | **Configuration page** | Your React UI rendered in the platform's admin interface, mounted via `mountConfiguration`. |
 | **Discussion** | One conversation. What your module receives as `self.discussion`. |

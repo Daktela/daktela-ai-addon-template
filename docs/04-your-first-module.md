@@ -77,6 +77,7 @@ Two things worth noticing:
 | `output_contexts` | | Names of context variables the module promises to set, so later nodes can offer them. |
 | `enabled_types` | | Restrict to `chatbot`, `voicebot`, `emailbot`, `rbm`. Empty means all. |
 | `enabled_hosts` | | Restrict to specific platform hostnames. Useful for staging-only modules. |
+| `config_ui` | | **`False` by default.** `True` replaces the generated form with your own page in the builder. See [chapter 16](16-module-configuration-window.md). |
 
 ## Attributes: the typed half and the declared half
 

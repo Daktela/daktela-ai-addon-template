@@ -14,7 +14,7 @@ Every variable has a working default, so an empty environment is a valid configu
 
 | Variable | Default | Read by | Notes |
 |---|---|---|---|
-| `ADDON_PROFILE` | `full` | `server/profile.py` | `full` or `basic`. `basic` drops the configuration page: no `/api/example_credentials`, no `/openapi-frontend.json`, no `/dist`, and **no `GET /instance-configured`**. An unrecognised value refuses to start rather than falling back. |
+| `ADDON_PROFILE` | `full` | `server/profile.py` | `full` or `basic`. `basic` drops the configuration page and the chat widgets: no `/api/example_credentials`, no `/api/widget/*`, no `/openapi-frontend.json` or `/openapi-widget.json`, no `/dist`, no `show_order` integration, no `/api/module-config/*` and `config_ui` off, and **no `GET /instance-configured`**. An unrecognised value refuses to start rather than falling back. |
 
 ## Addon identity
 
