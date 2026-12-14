@@ -1,8 +1,3 @@
-import {
-  WidgetRequestError,
-  type WidgetRequest,
-  type WidgetRequestFunction,
-} from '@coworkers/cw-addons-widget-sdk'
 import type { WidgetAttributes } from '@coworkers/cw-addons-widget-sdk/react'
 import { z } from 'zod'
 
@@ -23,21 +18,6 @@ export const orderSchema = z.object({
 
 export type Order = z.infer<typeof orderSchema>
 export type DeliverySlot = z.infer<typeof deliverySlotSchema>
-
-// The chat window throws on an addon error, but the SDK's WidgetDevHost
-// (widget.html) returns the error as a response. Treat both the same way, and
-// check the JSON before the widget trusts it.
-export const requestData = async <T>(
-  request: WidgetRequestFunction,
-  call: WidgetRequest,
-  schema: z.ZodType<T>,
-): Promise<T> => {
-  const response = await request(call)
-  if (response.status >= 400) {
-    throw new WidgetRequestError(`${call.method} ${call.path} failed`, 'http_error', response.status)
-  }
-  return schema.parse(response.data)
-}
 
 export const orderPath = (orderId: string) => `/api/widget/orders/${encodeURIComponent(orderId)}` as const
 

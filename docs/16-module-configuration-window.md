@@ -54,7 +54,7 @@ sequenceDiagram
 
 | Call | Arguments | What it does |
 |---|---|---|
-| `save` | `{ attributes }` | Validates the attributes against `input_attributes` and stores the node. Returns `{ ok }`. |
+| `save` | `{ attributes }` | Merges the sent attributes into the stored ones, validates the result against `input_attributes` and stores the node. Returns `{ ok }`. Send only what changed. |
 | `addonRequest` | `{ method, path, body? }` | Sends `GET` or `POST` to your `/api/module-config/*` route. Returns `{ status, data }`. |
 | `searchContexts` | `{ search }` | Returns the names of the context variables of the instance. |
 | `resize` | `{ height }` | Sets the height of the iframe. `onInit` reports it for you. |
@@ -64,6 +64,10 @@ Put parameters into the path, as `/suggestions/{locale}` does, or into a `POST` 
 
 ## Rules
 
+- The builder validates the saved values against `input_attributes`. A value of a
+  `SelectAttribute` must be one of its `options`. When the window offers a list from the addon,
+  build the `options` and the list from the same source, or use a `StringAttribute`.
+
 - Save each change. The builder has no "Save" button for the window.
 - Show an error when `save` returns `ok: false` or when the addon fails. The designer cannot see the
   console of the iframe.
@@ -71,6 +75,20 @@ Put parameters into the path, as `/suggestions/{locale}` does, or into a `POST` 
 - Fonts, scripts and styles must come from the bundle: the CSP allows `'self'` only. Images can also
   be `data:` URLs.
 - After you change the window, increase `ADDON_VERSION`. The builder loads the page by version.
+
+## Add a window to a module
+
+The same steps for a new module or for an existing one, for example `exchange_rate`:
+
+1. On the module: `config_ui = addon_profile() is AddonProfile.FULL`, as in `greeting_picker.py`.
+   Keep `input_attributes`.
+2. `frontend/src/moduleConfig/<Name>Config.tsx`: the window. Read the current values from
+   `init.attributes`, save with `saveAttributes`, load data with `requestAddon` and a zod schema.
+3. `frontend/src/moduleConfig/main.tsx`: one entry in `CONFIG_WINDOWS`, keyed by the module `name`.
+4. `server/api/module_config.py`: the routes the window calls, under
+   `/api/module-config/<module name>/`.
+5. Tests: `unit_tests/test_module_config.py` for `config_ui` and the routes,
+   `frontend/tests/moduleConfig.test.tsx` for the window. Its `connectBuilder()` plays the builder.
 
 ## Run it locally
 

@@ -136,6 +136,8 @@ edit and no import to add.
 | | [Reference](docs/reference/) | the manifest, attributes, what an addon returns, env vars, HTTP API, glossary |
 | | [Troubleshooting](docs/troubleshooting.md) | symptom → cause → fix |
 
+Working with an AI coding agent? `AGENTS.md` maps each task to its chapter and worked example.
+
 ## Common commands
 
 ```bash

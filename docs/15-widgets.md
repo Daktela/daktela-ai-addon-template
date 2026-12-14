@@ -10,10 +10,11 @@ delivery time. The customer can move the delivery to a different time or ask abo
 | Part | File |
 |---|---|
 | The tool that the agent calls | `server/integrations/catalog/show_order.py` |
-| The API that the widget calls | `server/api/widget.py` |
+| The API that the widget calls | `server/api/widget.py`, access check in `server/orders/authorization.py` |
 | The example order data | `server/orders/` (a moved delivery stays in process memory, per tenant) |
 | The React component | `frontend/src/widgets/OrderWidget.tsx`, `orderWidget.css`, `order.ts` |
 | Integration name → component | `frontend/src/widgets/registry.ts` |
+| Calls to the addon, with a check of the JSON | `frontend/src/widgets/request.ts` |
 | The entry point of the chat window | `frontend/src/mountWidget.ts` |
 | The skill that uses it | `server/skills.py` |
 
@@ -154,6 +155,29 @@ A widget alone does nothing: the agent must call it. The **Order status** skill 
 lists `show_order` in its tools and tells the agent when to open it and how to read the close event.
 Write the same in your own skill or in the agent prompt.
 
+## Add a widget of your own
+
+Copy `show_order`. A new widget touches these places; the first test run tells you about any you missed.
+
+1. `server/integrations/catalog/<name>.py`: the `WidgetIntegration`, inside the same
+   `if addon_profile() is AddonProfile.FULL:` as `show_order.py`.
+2. `server/api/widget.py`: its routes under `/api/widget/`, tagged `widget`. Each route checks
+   access first. Write one authorize function for each kind of data, next to that data, as
+   `server/orders/authorization.py` does for orders.
+3. `frontend/src/widgets/<Name>Widget.tsx` and `<name>.ts`: the component, a zod schema for each
+   response, `parseAttributes` for the tool arguments. Call the addon with `requestData` from
+   `frontend/src/widgets/request.ts`.
+4. `frontend/src/widgets/registry.ts`: one `defineWidget` entry. Its `integrationName` is the `name`
+   of the integration.
+5. `server/skills.py`: a skill, or a line in an existing one, that tells the agent when to open the
+   widget. `AddonSkill.tools` must name integrations that the manifest declares.
+6. Tests that list the whole surface and need the new names: `unit_tests/test_skills.py` (skills
+   and their tools), `unit_tests/test_widget.py` (`/openapi-widget.json` routes),
+   `unit_tests/test_manifest.py`.
+
+After a successful action, hide the action controls of the widget, as `OrderWidget` does after a
+move: the widget stays in the chat until the host makes it read-only.
+
 ## Run it locally
 
 Without the platform:
@@ -165,8 +189,9 @@ make frontend          # terminal 2, then open http://localhost:5173/widget.html
 
 `widget.html` mounts the widget with the SDK's `WidgetDevHost`: in a Shadow Root, like the chat
 window, with an inspector that logs each request, event and close. The Vite proxy sends the requests
-to the local backend with the headers that the platform adds. Use `?order_id=order-777&locale=cs` to
-change the arguments.
+to the local backend with the headers that the platform adds. `?widget=` picks the integration (default
+`show_order`), `?locale=` the language, and every other parameter becomes an argument of the tool:
+`/widget.html?widget=show_order&order_id=order-777&locale=cs`.
 
 In the platform:
 

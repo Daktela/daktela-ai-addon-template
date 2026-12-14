@@ -11,12 +11,12 @@ import {
   orderPath,
   orderSchema,
   orderWidgetText,
-  requestData,
   type OrderWidgetAttributes,
   type OrderWidgetResult,
   STATUS_STEPS,
 } from './order'
 import styles from './orderWidget.css?inline'
+import { requestData } from './request'
 
 // The widget runs in a Shadow Root inside the chat window, so the page's CSS
 // does not reach it and its CSS does not leak out. Plain CSS with the host's
